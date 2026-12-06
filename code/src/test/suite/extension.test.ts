@@ -121,4 +121,20 @@ suite('Extension Test Suite', () => {
     })
     return promise
   });
+
+  test('interpreter status', async () => { // Should report the interpreter building the document
+    let doc = await vscode.workspace.openTextDocument(vscode.Uri.joinPath(workspace.uri, 'index.rst'))
+    await vscode.window.showTextDocument(doc)
+
+    assert.ok(esbonio)
+    await esbonio.interpreterStatus.update()
+
+    let item = esbonio.interpreterStatus.item
+    assert.ok(item.text.startsWith('Python 3.'), item.text)
+    assert.ok(item.detail)
+
+    // The test workspaces rely on the default interpreter unless they configure one
+    let configured = vscode.workspace.getConfiguration('esbonio', doc.uri).get('sphinx.pythonCommand')
+    assert.strictEqual(item.command?.title, configured ? 'Configure' : 'Select Interpreter')
+  });
 })

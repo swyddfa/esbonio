@@ -6,6 +6,7 @@ import { PythonManager } from './python'
 import { PreviewManager } from "./preview";
 import { EsbonioClient } from './client'
 import { SphinxProcessProvider } from "./processTreeView";
+import { InterpreterStatus } from "./interpreterStatus";
 
 let esbonio: EsbonioClient
 let logger: Logger
@@ -14,6 +15,7 @@ export interface EsbonioExtension {
   client: EsbonioClient,
   preview: PreviewManager,
   python: PythonManager,
+  interpreterStatus: InterpreterStatus,
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<EsbonioExtension> {
@@ -37,6 +39,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<Esboni
     'sphinxProcesses', new SphinxProcessProvider(logger, context, esbonio)
   ));
 
+  let interpreterStatus = new InterpreterStatus(logger, context, esbonio, pythonManager)
+
   let config = vscode.workspace.getConfiguration("esbonio.server")
   if (config.get("enabled")) {
     logger.debug("Starting server from activate()")
@@ -47,6 +51,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<Esboni
     client: esbonio,
     preview: previewManager,
     python: pythonManager,
+    interpreterStatus: interpreterStatus,
   }
 }
 
