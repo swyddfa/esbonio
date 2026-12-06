@@ -43,6 +43,9 @@ export class PreviewManager {
       vscode.commands.registerTextEditorCommand(Commands.OPEN_PREVIEW_TO_SIDE, this.openPreviewToSide, this)
     )
     context.subscriptions.push(
+      vscode.commands.registerCommand(Commands.SHOW_SOURCE, this.showSource, this)
+    )
+    context.subscriptions.push(
       vscode.window.onDidChangeActiveTextEditor(this.onDidChangeEditor, this)
     )
     context.subscriptions.push(
@@ -117,6 +120,30 @@ export class PreviewManager {
 
   async openPreviewToSide(editor: vscode.TextEditor) {
     return await this.previewEditor(editor, vscode.ViewColumn.Beside)
+  }
+
+  /** Open (or focus) the source file of the document shown in the preview pane */
+  async showSource() {
+    let uri = this.currentUri
+    if (!uri) {
+      return
+    }
+
+    // Reuse the editor group that already has the file open, otherwise use column one.
+    let target = uri.toString()
+    let group = vscode.window.tabGroups.all.find(g => g.tabs.some(
+      t => t.input instanceof vscode.TabInputText && t.input.uri.toString() === target
+    ))
+
+    this.changingDocument = true
+    try {
+      await vscode.window.showTextDocument(uri, {
+        viewColumn: group?.viewColumn ?? vscode.ViewColumn.One,
+        preview: false,
+      })
+    } finally {
+      this.changingDocument = false
+    }
   }
 
   private scrollView(editor: vscode.TextEditor) {

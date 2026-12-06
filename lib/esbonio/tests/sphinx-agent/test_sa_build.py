@@ -32,6 +32,7 @@ async def test_build_includes_webview_js(client: SphinxClient, uri_for):
 
     webview_script = webview_js.read_text()
     assert "editor/scroll" in webview_script
+    assert "editor/reveal" in webview_script
 
     # Ensure the script is included in the page
     index_html = pathlib.Path(out / "index.html")

@@ -79,6 +79,12 @@
                 "category": "Esbonio"
             },
             {
+                "command": "esbonio.preview.showSource",
+                "title": "Show Source",
+                "icon": "$(go-to-file)",
+                "category": "Esbonio"
+            },
+            {
                 "command": "esbonio.preview.setScrollingBehavior",
                 "title": "Set Synchronized Scrolling Behavior",
                 "icon": "$(settings)",
@@ -499,11 +505,20 @@
         "menus": {
             "commandPalette": [
                 {
+                    "command": "esbonio.preview.showSource",
+                    "when": "activeWebviewPanelId == 'esbonioPreview'"
+                },
+                {
                     "command": "esbonio.sphinx.restart",
                     "when": "false"
                 }
             ],
             "editor/title": [
+                {
+                    "command": "esbonio.preview.showSource",
+                    "group": "navigation",
+                    "when": "activeWebviewPanelId == 'esbonioPreview'"
+                },
                 {
                     "command": "esbonio.preview.openSide",
                     "alt": "esbonio.preview.open",

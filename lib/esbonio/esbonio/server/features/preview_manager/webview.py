@@ -164,19 +164,33 @@ def make_ws_server(
         if ls.config.synchronize_scroll not in {"bothWays", "previewWithEditor"}:
             return
 
+        show_source(params.uri, params.line)
+
+    @server.feature("editor/reveal")
+    def on_reveal(ls: WebviewServer, params):
+        """Called by the webview when the user asks to see the source of an element.
+
+        As this is an explicit request, the scroll synchronisation settings do not
+        apply.
+        """
+        if server.connected:
+            show_source(params.uri, params.line)
+
+    def show_source(uri: str, line: int):
         # If the view is already in control, reset the cooldown.
         if server._view_in_control:
             server._view_in_control.cancel()
 
+        # Prevent the editor scrolling the view in response
         server._view_in_control = asyncio.create_task(server.cooldown("view"))
 
         esbonio.window_show_document(
             types.ShowDocumentParams(
-                uri=params.uri,
+                uri=uri,
                 external=False,
                 selection=types.Range(
-                    start=types.Position(line=params.line - 1, character=0),
-                    end=types.Position(line=params.line, character=0),
+                    start=types.Position(line=line - 1, character=0),
+                    end=types.Position(line=line, character=0),
                 ),
             )
         )
