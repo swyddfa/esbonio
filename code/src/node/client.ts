@@ -153,6 +153,9 @@ export class EsbonioClient {
 
   public server?: LanguageClient | 'starting'
 
+  /** The Python executable the current server was launched with */
+  private serverPython?: string
+
   private handlers: Map<string, any[]>
 
   private extensionUri: vscode.Uri
@@ -172,7 +175,7 @@ export class EsbonioClient {
     )
 
     // React to environment changes in the Python extension
-    python.addHandler(Events.PYTHON_ENV_CHANGE, (_event: ActiveEnvironmentPathChangeEvent) => {
+    python.addHandler(Events.PYTHON_ENV_CHANGE, async (_event: ActiveEnvironmentPathChangeEvent) => {
 
       if (!this.server) {
         logger.debug("No current server, starting from Python environment change handler.")
@@ -190,7 +193,14 @@ export class EsbonioClient {
 
       if (!states.includes(this.server.state)) {
         logger.debug(`(Re)starting from Python environment change handler.`)
-        this.start()
+        // `start()` does nothing if the server is already running, so restart it if the
+        // interpreter it was launched with has changed.
+        let command = (await this.python.getServerOptions())?.command
+        if (this.server.state === State.Running && command !== this.serverPython) {
+          await this.restartServer()
+        } else {
+          this.start()
+        }
       }
     })
   }
@@ -292,6 +302,8 @@ export class EsbonioClient {
 
       return
     }
+
+    this.serverPython = pythonCommand.command
 
     let serverCommand: Executable = {
       command: pythonCommand.command,
