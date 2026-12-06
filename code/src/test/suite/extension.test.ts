@@ -121,4 +121,35 @@ suite('Extension Test Suite', () => {
     })
     return promise
   });
+
+  test('show source', async () => { // Should be able to get back to the previewed file
+    let source = vscode.Uri.joinPath(workspace.uri, 'index.rst').toString()
+
+    await vscode.commands.executeCommand('workbench.action.closeAllEditors')
+    assert.ok(esbonio && !esbonio.preview.panel)
+
+    await vscode.commands.executeCommand(Commands.OPEN_PREVIEW_TO_SIDE,
+      await vscode.window.showTextDocument(vscode.Uri.parse(source), { preview: false }))
+    let doc = await vscode.workspace.openTextDocument(vscode.Uri.parse(source))
+    await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One })
+
+    // Wait for the preview to be associated with the document
+    await new Promise(resolve => setTimeout(resolve, 3000))
+
+    // Close the source file, leaving only the preview
+    let tabs = vscode.window.tabGroups.all.flatMap(g => g.tabs)
+      .filter(t => t.input instanceof vscode.TabInputText)
+    await vscode.window.tabGroups.close(tabs)
+    assert.strictEqual(vscode.window.visibleTextEditors.length, 0)
+    assert.ok(esbonio.preview.panel)
+
+    await vscode.commands.executeCommand(Commands.SHOW_SOURCE)
+    assert.strictEqual(vscode.window.activeTextEditor?.document.uri.toString(), source)
+
+    // Running it again must reuse the existing tab
+    await vscode.commands.executeCommand(Commands.SHOW_SOURCE)
+    let open = vscode.window.tabGroups.all.flatMap(g => g.tabs)
+      .filter(t => t.input instanceof vscode.TabInputText && t.input.uri.toString() === source)
+    assert.strictEqual(open.length, 1)
+  });
 })
