@@ -44,6 +44,7 @@ repos:
     files: 'scripts/.*\.py'
     additional_dependencies:
     - types-docutils
+    - types-requests
 
   - id: mypy
     name: mypy (esbonio)
@@ -51,7 +52,7 @@ repos:
     additional_dependencies:
     - aiosqlite
     - platformdirs
-    - pygls>=2a2
+    - pygls>=2a2,<3
     - pytest_lsp>=1.0b2
     - sphinx
     - tomli
