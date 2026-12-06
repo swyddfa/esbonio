@@ -291,6 +291,7 @@ def try_run_init(app: Sphinx, init_fn, *args, **kwargs):
     if app._esbonio_retry_count >= 100:
         raise RuntimeError("Unable to initialize Sphinx: max retries exceeded")
 
+    attributes = set(vars(app))
     try:
         init_fn(*args, **kwargs)
     except ThemeError as exc:
@@ -303,6 +304,11 @@ def try_run_init(app: Sphinx, init_fn, *args, **kwargs):
 
         app._esbonio_retry_count += 1
         report_theme_error(app, exc)
+
+        # Discard anything the failed attempt added to the app, some extensions use it
+        # to only set themselves up once e.g. myst-parser v5.2.0
+        for name in set(vars(app)) - attributes:
+            delattr(app, name)
 
         print(f"Retrying with html_theme = {fallback_theme!r}\n", file=sys.stderr)  # noqa: T201
         try_run_init(app, init_fn, *args, **kwargs)

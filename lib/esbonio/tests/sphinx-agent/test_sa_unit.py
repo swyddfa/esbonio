@@ -5,12 +5,15 @@ import logging
 import os
 import pathlib
 import sys
+import types
 import typing
 from unittest import mock
 
 import pytest
 from sphinx import version_info as sphinx_version
+from sphinx.errors import ThemeError
 
+from esbonio.sphinx_agent.app import try_run_init
 from esbonio.sphinx_agent.config import SphinxConfig
 from esbonio.sphinx_agent.log import DiagnosticFilter
 from esbonio.sphinx_agent.log import source_to_uri_and_linum
@@ -629,3 +632,25 @@ def test_source_to_uri_linum(location: str, expected: tuple[str, int | None]):
         actual = source_to_uri_and_linum(location)
 
     assert actual == expected
+
+
+def test_try_run_init_retries_with_clean_app():
+    """A retry should not see attributes left behind by the failed attempt."""
+
+    app = types.SimpleNamespace(
+        _esbonio_retry_count=0, esbonio=types.SimpleNamespace(config_ast=None)
+    )
+    setups = []
+
+    def init_fn(**kwargs):
+        # Mimic an extension which only sets itself up once per app.
+        if not hasattr(app, "_extension_setup_done"):
+            app._extension_setup_done = True
+            setups.append(app._esbonio_retry_count)
+
+        if app._esbonio_retry_count == 0:
+            raise ThemeError("no theme named 'missing' found")
+
+    try_run_init(app, init_fn)
+
+    assert setups == [0, 1]
