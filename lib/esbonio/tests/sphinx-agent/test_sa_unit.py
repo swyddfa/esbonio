@@ -476,6 +476,23 @@ def test_cli_arg_handling(args: list[str], expected: dict[str, Any]):
 
 
 @pytest.mark.parametrize(
+    "executable",
+    [
+        "sphinx-build",
+        "sphinx-build.exe",
+        "/path/to/venv/bin/sphinx-build",
+        r"C:\path\to\venv\Scripts\Sphinx-Build.EXE",
+    ],
+)
+def test_cli_strips_executable(executable: str):
+    """Ensure that ``sphinx-build`` can be given as a name or a path."""
+    config = SphinxConfig.fromcli([executable, "-b", "html", "src", "out"])
+
+    assert config is not None
+    assert (config.src_dir, config.build_dir) == ("src", "out")
+
+
+@pytest.mark.parametrize(
     "args, expected, context",
     [
         (

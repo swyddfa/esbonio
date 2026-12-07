@@ -92,7 +92,7 @@ class SphinxConfig:
            options derived from the sphinx build command.
         """
 
-        if args[0] == "sphinx-build":
+        if pathlib.PureWindowsPath(args[0]).stem.lower() == "sphinx-build":
             args = args[1:]
 
         # The easiest way to handle this is to just call sphinx-build but with
