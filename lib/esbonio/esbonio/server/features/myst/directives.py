@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import re
+from collections.abc import Sequence
+
 from lsprotocol import types
 
 from esbonio import server
@@ -7,6 +10,26 @@ from esbonio.server.features.directives import DirectiveFeature
 from esbonio.server.features.directives import completion
 from esbonio.sphinx_agent.types import MYST_DIRECTIVE
 from esbonio.sphinx_agent.types import Directive
+
+# A line opening or closing a fenced block, excluding inline code like ```text```
+FENCE = re.compile(r"\s*(`{3,}|~{3,})([^`]*)$")
+
+
+def is_closing_fence(lines: Sequence[str], text: str) -> bool:
+    """Indicates if ``text``, following ``lines``, closes a fenced block."""
+    fences: list[str] = []
+
+    for line in lines:
+        if (match := FENCE.match(line)) is None:
+            continue
+
+        fence, info = match.groups()
+        if fences and not info.strip() and fence.startswith(fences[-1]):
+            fences.pop()
+        else:
+            fences.append(fence)
+
+    return len(fences) > 0 and text.strip().startswith(fences[-1])
 
 
 class MystDirectives(server.LanguageFeature):
@@ -59,6 +82,11 @@ class MystDirectives(server.LanguageFeature):
 
         # Provide argument suggestions for `code-block` if the user is creating a regular code block.
         if "{" not in groups["directive"]:
+            line, character = context.position.line, context.position.character
+            text = context.doc.lines[line][:character]
+            if is_closing_fence(context.doc.lines[:line], text):
+                return None
+
             return await self.complete_arguments(context, "code-block")
 
         return await self.complete_directives(context)
